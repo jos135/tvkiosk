@@ -26,6 +26,8 @@ Repositories, plak de URL en installeer **TV Kiosk**.
 - `screens`: volgorde, URL en aantal seconden per scherm. Meer dan twee mag.
   Grafana: zet `&kiosk` in de URL. Zabbix: zet `&kiosk=1` in de URL.
 - `zoom` (per scherm, in procenten): hoger is grotere tekst. Zonder waarde: Zabbix 140, de rest 100.
+- `hide` (per scherm, optioneel): CSS-selector van een onderdeel dat niet in beeld mag, bijvoorbeeld
+  `#banner`. Cookiemeldingen weigert de app zelf.
 - `refresh_seconds`: hoe vaak een nieuw beeld wordt gemaakt.
 - `allowed_ips`: vul de IP-adressen van de tv's in. Leeg betekent dat **iedereen op het netwerk**
   de dashboards kan bekijken op poort 8099.
