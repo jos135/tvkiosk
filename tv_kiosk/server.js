@@ -178,6 +178,58 @@ function current(shift) {                           // klok van de server: alle 
   return { i: (i + shift) % screens.length, seconds: screens[i].seconds, remaining: Math.round(screens[i].seconds - t / 1000) };
 }
 
+// Muziek uit Music Assistant, via de API van Home Assistant. Het token blijft op de server.
+// Zonder ha_url is dat de Home Assistant waarop deze app draait.
+const HA = opt.ha_url ? opt.ha_url.replace(/\/+$/, '') + '/api' : 'http://supervisor/core/api';
+const HA_TOKEN = opt.ha_url ? opt.ha_token : process.env.SUPERVISOR_TOKEN;
+const players = (opt.music_players || []).filter(p => /^media_player\.[a-z0-9_]+$/.test(p));
+const MUSIC_TEMPLATE = `{% set w = ${JSON.stringify(players)} %}{% set ns = namespace(r=[]) %}
+{% for s in states.media_player if s.state == 'playing' and (s.entity_id in w or (not w and s.attributes.get('mass_player_type'))) %}
+{% set a = s.attributes %}{% set ns.r = ns.r + [{'id': s.entity_id, 'group': a.get('mass_player_type') == 'group',
+'room': area_name(s.entity_id) or s.name, 'title': a.get('media_title') or a.get('media_channel'), 'artist': a.get('media_artist'),
+'picture': a.get('entity_picture_local') or a.get('entity_picture')}] %}{% endfor %}{{ ns.r | to_json }}`;
+let music = null, cover = null;                     // cover: { key, type, body }
+
+const ha = (url, init = {}) => fetch(url, {
+  ...init, redirect: 'error', signal: AbortSignal.timeout(5000), headers: { ...init.headers, Authorization: 'Bearer ' + HA_TOKEN },
+}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r; });
+
+async function getCover(picture) {
+  if (!picture || !picture.startsWith('/api/')) return null;   // token alleen naar Home Assistant zelf
+  const key = crypto.createHash('sha1').update(picture).digest('hex').slice(0, 16);
+  if (cover && cover.key === key) return cover;
+  const r = await ha(HA + picture.slice(4)), type = (r.headers.get('content-type') || '').split(';')[0];
+  if (!/^image\/(jpeg|png|webp|gif)$/.test(type)) return null;
+  return { key, type, body: Buffer.from(await r.arrayBuffer()) };
+}
+
+async function updateMusic() {
+  const r = await ha(HA + '/template', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ template: MUSIC_TEMPLATE }),
+  });
+  // Volgorde uit de instellingen; zonder lijst alfabetisch met groepen achteraan.
+  const rank = p => (players.length ? players.indexOf(p.id) : p.group ? 1 : 0);
+  const p = JSON.parse(await r.text()).filter(x => x.title).sort((a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1))[0];
+  if (!p) { music = null; return; }
+  const c = await getCover(p.picture).catch(() => null);
+  if (c) cover = c;
+  const room = String(p.room || '').replace(/_/g, ' ');
+  music = { room: room.charAt(0).toUpperCase() + room.slice(1), title: p.title, artist: p.artist || '', cover: c ? c.key : null };
+}
+
+async function runMusic() {
+  if (opt.music === false) return;
+  if (!HA_TOKEN) return log('Muziek: geen toegang tot Home Assistant, blokje blijft uit');
+  let last = '';
+  for (;;) {
+    let error = '';
+    try { await updateMusic(); } catch (e) { error = String(e.message).split('\n')[0]; music = null; }
+    if (error !== last) log('Muziek: ' + (error || 'verbinding met Home Assistant hersteld'));
+    last = error;
+    await sleep(error ? 15000 : 3000);
+  }
+}
+
 const allowed = (opt.allowed_ips || []).filter(Boolean);
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -203,14 +255,17 @@ http.createServer((req, res) => {
     const i = screens[fixed] ? fixed : c.i, s = screens[i];
     return send(200, 'application/json', JSON.stringify({
       index: i, name: s.name, names: screens.map(x => x.name), seconds: c.seconds, remaining: c.remaining, version: s.version, error: s.error,
-      age: s.updated ? Math.round((Date.now() - s.updated) / 1000) : null, maxAge: Math.max(30, REFRESH / 1000 * 4),
+      age: s.updated ? Math.round((Date.now() - s.updated) / 1000) : null, maxAge: Math.max(30, REFRESH / 1000 * 4), music,
     }));
   }
+  const k = u.pathname.match(/^\/cover\/([0-9a-f]{16})$/);
+  if (k && cover && cover.key === k[1]) return send(200, cover.type, cover.body);
   const m = u.pathname.match(/^\/shot\/(\d+)\.jpg$/);
   if (m && screens[m[1]] && screens[m[1]].image) return send(200, 'image/jpeg', screens[m[1]].image);
   send(404, 'text/plain', 'Niet gevonden');
 }).listen(PORT, () => log('Luistert op poort ' + PORT));
 
+runMusic();
 (async () => {
   while (!browser) await getBrowser().catch(async e => { log('Browser start niet: ' + e.message); await sleep(10000); });
   screens.forEach((s, i) => setTimeout(() => run(s), i * 1000));

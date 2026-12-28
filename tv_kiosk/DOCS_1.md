@@ -31,6 +31,13 @@ Repositories, plak de URL en installeer **TV Kiosk**.
 - `refresh_seconds`: hoe vaak een nieuw beeld wordt gemaakt.
 - `allowed_ips`: vul de IP-adressen van de tv's in. Leeg betekent dat **iedereen op het netwerk**
   de dashboards kan bekijken op poort 8099.
+- `music`: toont linksonder wat er in Music Assistant speelt. De app heeft hiervoor toegang tot de
+  Home Assistant-API en leest daar alleen de spelers en de hoes.
+- `ha_url` en `ha_token`: alleen nodig als Music Assistant aan een **andere** Home Assistant is gekoppeld dan die waarop
+  deze app draait, of bij `docker compose`. Vul het adres in, bijvoorbeeld `http://192.168.1.20:8123`, en een token van die
+  Home Assistant (je profiel > Beveiliging > Langdurige toegangstokens). De gebruiker moet beheerder zijn.
+- `music_players`: welke spelers meetellen, bijvoorbeeld `media_player.keuken`. Speelt er meer dan één, dan wint de
+  bovenste. Leeg: alle spelers van Music Assistant, met groepen achteraan.
 - `ignore_certificate_errors`: alleen bij een zelfondertekend certificaat. Hiermee wordt het
   certificaat van Grafana en Zabbix niet meer gecontroleerd.
 
@@ -49,6 +56,10 @@ dan `height` op 1080).
 
 **Zonder LG-app:** open `http://IP-VAN-HOME-ASSISTANT:8099/` in de browser van de tv, of `/?start=2`
 om bij het tweede scherm te beginnen. Druk op OK voor volledig scherm.
+
+Linksonder staat de muziek die speelt, met kamer, titel, artiest en hoes. Zonder muziek is het blokje weg.
+Rechtsonder staat een analoge klok over het dashboard heen. De klok gebruikt de tijd van de tv.
+Na een update van de LG-app: werk **TV Kiosk** ook op de tv bij via Homebrew Channel.
 
 ## Problemen
 Een rode balk onderin meldt een mislukte login of verouderd beeld. Details staan in het logboek

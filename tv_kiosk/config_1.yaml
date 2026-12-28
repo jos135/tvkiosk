@@ -1,5 +1,5 @@
 name: TV Kiosk
-version: "1.4.0"
+version: "1.6.0"
 slug: tv_kiosk
 description: Toont Grafana en Zabbix afwisselend op tv's, zonder inlog op de tv
 arch:
@@ -11,6 +11,7 @@ ports:
   8099/tcp: 8099
 ports_description:
   8099/tcp: Kioskpagina voor de tv's
+homeassistant_api: true
 watchdog: "http://[HOST]:[PORT:8099]/health"
 options:
   grafana_token: ""
@@ -32,6 +33,10 @@ options:
   height: 1040
   ignore_certificate_errors: false
   allowed_ips: []
+  music: true
+  music_players: []
+  ha_url: ""
+  ha_token: ""
 schema:
   grafana_token: password?
   zabbix_user: str?
@@ -50,3 +55,8 @@ schema:
   ignore_certificate_errors: bool
   allowed_ips:
     - str
+  music: bool?
+  music_players:
+    - match(^media_player\.[a-z0-9_]+$)
+  ha_url: str?
+  ha_token: password?
