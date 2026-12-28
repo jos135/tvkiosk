@@ -1,5 +1,5 @@
 name: TV Kiosk
-version: "1.7.0"
+version: "1.7.1"
 slug: tv_kiosk
 description: Toont Grafana en Zabbix afwisselend op tv's, zonder inlog op de tv
 arch:
@@ -43,6 +43,10 @@ options:
       info: berekend
       lat: 47.545
       lon: 13.475
+    - name: Wildschönau
+      info: berekend
+      lat: 47.389
+      lon: 11.988
     - name: Pitztaler Gletscher
       info: 2864 m
       station: "11316"
