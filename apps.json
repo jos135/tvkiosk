@@ -1,0 +1,31 @@
+{
+  "paging": {
+    "page": 1,
+    "count": 1,
+    "maxPage": 1,
+    "itemsTotal": 1
+  },
+  "packages": [
+    {
+      "id": "org.tvkiosk.app",
+      "title": "TV Kiosk",
+      "iconUri": "https://raw.githubusercontent.com/jos135/tvkiosk/main/tv_kiosk/icon.png",
+      "shortDescription": "Toont Grafana en Zabbix afwisselend op de tv",
+      "manifest": {
+        "id": "org.tvkiosk.app",
+        "version": "1.0.0",
+        "type": "web",
+        "title": "TV Kiosk",
+        "appDescription": "Toont Grafana en Zabbix afwisselend op de tv",
+        "iconUri": "https://raw.githubusercontent.com/jos135/tvkiosk/main/tv_kiosk/icon.png",
+        "sourceUrl": "https://github.com/jos135/tvkiosk",
+        "rootRequired": false,
+        "ipkUrl": "https://raw.githubusercontent.com/jos135/tvkiosk/main/tv_kiosk/org.tvkiosk.app_1.0.0_all.ipk",
+        "ipkSize": 9844,
+        "ipkHash": {
+          "sha256": "3c370a8812bd7e6cc094447e02e413bcb6e364c81e9acb3d1a92cf4db5c9ee75"
+        }
+      }
+    }
+  ]
+}
