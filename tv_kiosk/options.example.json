@@ -1,0 +1,15 @@
+{
+  "grafana_token": "",
+  "zabbix_user": "",
+  "zabbix_password": "",
+  "screens": [
+    { "name": "Grafana", "type": "grafana", "url": "https://grafana.example.com/d/UID/naam?orgId=1&kiosk&refresh=30s", "seconds": 30 },
+    { "name": "Zabbix", "type": "zabbix", "url": "https://zabbix.example.com/zabbix.php?action=dashboard.view&dashboardid=1&kiosk=1", "seconds": 30 }
+  ],
+  "refresh_seconds": 5,
+  "reload_minutes": 60,
+  "width": 1920,
+  "height": 1080,
+  "ignore_certificate_errors": false,
+  "allowed_ips": []
+}

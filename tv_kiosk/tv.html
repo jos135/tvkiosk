@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><title>TV Kiosk</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
+img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .6s}
+img.on{opacity:1}
+#msg{display:none;position:absolute;left:0;right:0;bottom:0;padding:18px;background:#b00020;color:#fff;font:bold 28px sans-serif;text-align:center}
+</style></head><body>
+<img id="a" alt=""><img id="b" alt=""><div id="msg"></div>
+<script>
+// Bewust oude JavaScript: werkt ook op oudere LG-browsers.
+var imgs=[document.getElementById('a'),document.getElementById('b')],front=0,shown='',busy=0,lastOk=new Date().getTime();
+var msg=document.getElementById('msg');
+function say(t){msg.style.display=t?'block':'none';msg.textContent=t||'';}
+function show(s){
+  var key=s.index+'-'+s.version;
+  if(key===shown||busy||s.age===null)return;
+  busy=1;var next=imgs[1-front];
+  next.onload=function(){imgs[front].className='';next.className='on';front=1-front;shown=key;busy=0;};
+  next.onerror=function(){busy=0;};
+  next.src='/shot/'+s.index+'.jpg?v='+key+'-'+new Date().getTime();
+}
+function poll(){
+  var x=new XMLHttpRequest();x.open('GET','/state'+location.search);x.timeout=5000;
+  x.onload=function(){
+    if(x.status!==200){say(x.responseText);return;}
+    lastOk=new Date().getTime();var s=JSON.parse(x.responseText);show(s);
+    if(s.age===null)say(s.name+': '+(s.error||'wordt geladen'));
+    else if(s.age>s.maxAge)say('LET OP: '+s.name+' is '+(s.age<120?s.age+' seconden':Math.round(s.age/60)+' minuten')+' oud. '+(s.error||''));
+    else say('');
+  };
+  x.send();
+  if(new Date().getTime()-lastOk>20000)say('LET OP: geen verbinding met de kiosk, dit beeld is oud');
+}
+setInterval(poll,1000);poll();
+// Volledig scherm mag een browser pas na een druk op OK of een klik.
+function full(){var d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement)return;var f=e.requestFullscreen||e.webkitRequestFullscreen;if(f){var p=f.call(e);if(p&&p['catch'])p['catch'](function(){});}}
+document.addEventListener('keydown',full);document.addEventListener('click',full);
+</script></body></html>

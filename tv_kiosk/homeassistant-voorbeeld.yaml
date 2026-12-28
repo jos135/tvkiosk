@@ -1,0 +1,64 @@
+# Voorbeelden. Vervang entity_id's, het IP van Home Assistant en de MAC-adressen.
+# Plak elk blok in een nieuwe automatisering via: Bewerken in YAML.
+
+# --- 1. Tijdens werktijd: aan / kiosk openen / uit -------------------------
+alias: TV kiosk werktijden
+description: Zet de tv's aan, opent de kiosk en zet ze aan het einde van de dag uit
+mode: queued
+triggers:
+  - trigger: time
+    at: "07:45:00"
+    id: aan
+  - trigger: time
+    at: "17:45:00"
+    id: uit
+conditions:
+  - condition: time
+    weekday: [mon, tue, wed, thu, fri]
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: aan
+        sequence:
+          - action: media_player.turn_on
+            target:
+              entity_id: [media_player.tv_1, media_player.tv_2]
+            continue_on_error: true
+          - delay: {seconds: 30}
+          - action: webostv.command
+            target:
+              entity_id: media_player.tv_1
+            data:
+              command: system.launcher/open
+              payload:
+                target: "http://IP-VAN-HOME-ASSISTANT:8099/"
+            continue_on_error: true
+          - action: webostv.command
+            target:
+              entity_id: media_player.tv_2
+            data:
+              command: system.launcher/open
+              payload:
+                target: "http://IP-VAN-HOME-ASSISTANT:8099/?start=1"
+            continue_on_error: true
+      - conditions:
+          - condition: trigger
+            id: uit
+        sequence:
+          - action: media_player.turn_off
+            target:
+              entity_id: [media_player.tv_1, media_player.tv_2]
+
+---
+# --- 2. Per tv een keer: aanzetten via Wake-on-LAN --------------------------
+# Vereist de Wake on LAN-integratie, en op de tv "Inschakelen via wifi/LAN".
+alias: TV 1 aanzetten via WoL
+mode: single
+triggers:
+  - trigger: webostv.turn_on
+    entity_id: media_player.tv_1
+actions:
+  - action: wake_on_lan.send_magic_packet
+    data:
+      mac: "AA:BB:CC:DD:EE:FF"

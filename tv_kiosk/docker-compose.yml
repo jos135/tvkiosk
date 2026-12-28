@@ -1,0 +1,10 @@
+# Alleen nodig als Home Assistant op het werk GEEN apps ondersteunt (Container-installatie).
+# Zet je instellingen in ./data/options.json (zie options.example.json).
+services:
+  tv-kiosk:
+    build: .
+    restart: unless-stopped
+    init: true
+    shm_size: 512m
+    ports: ["8099:8099"]
+    volumes: ["./data:/data:ro"]

@@ -1,0 +1,49 @@
+name: TV Kiosk
+version: "1.0.0"
+slug: tv_kiosk
+description: Toont Grafana en Zabbix afwisselend op tv's, zonder inlog op de tv
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+ports:
+  8099/tcp: 8099
+ports_description:
+  8099/tcp: Kioskpagina voor de tv's
+watchdog: "http://[HOST]:[PORT:8099]/health"
+options:
+  grafana_token: ""
+  zabbix_user: ""
+  zabbix_password: ""
+  screens:
+    - name: Grafana
+      type: grafana
+      url: "https://grafana.example.com/d/UID/naam?orgId=1&kiosk&refresh=30s"
+      seconds: 30
+    - name: Zabbix
+      type: zabbix
+      url: "https://zabbix.example.com/zabbix.php?action=dashboard.view&dashboardid=1&kiosk=1"
+      seconds: 30
+  refresh_seconds: 5
+  reload_minutes: 60
+  width: 1920
+  height: 1080
+  ignore_certificate_errors: false
+  allowed_ips: []
+schema:
+  grafana_token: password?
+  zabbix_user: str?
+  zabbix_password: password?
+  screens:
+    - name: str
+      type: list(grafana|zabbix|web)
+      url: url
+      seconds: int(5,3600)
+  refresh_seconds: int(2,300)
+  reload_minutes: int(5,1440)
+  width: int(640,3840)
+  height: int(360,2160)
+  ignore_certificate_errors: bool
+  allowed_ips:
+    - str
