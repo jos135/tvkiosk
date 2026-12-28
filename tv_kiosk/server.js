@@ -112,12 +112,50 @@ async function verify(s) {
   if (s.type === 'zabbix' && await zabbixForm(s.page)) throw new Error('Zabbix-sessie verlopen');
 }
 
+// Cookiemelding weigeren. Alleen knoppen in een blok dat over cookies gaat; blijft het staan, dan verbergen.
+function declineCookies() {
+  const labels = /^(decline|decline all|reject|reject all|weigeren|alles weigeren|only necessary|necessary only|alleen noodzakelijke?( cookies)?|(decline|reject)( all)? cookies|cookies weigeren)$/i;
+  const found = [];
+  const walk = root => {
+    for (const b of root.querySelectorAll('button,[role="button"],a')) found.push(b);
+    for (const e of root.querySelectorAll('*')) if (e.shadowRoot) walk(e.shadowRoot);
+  };
+  walk(document);
+  for (const b of found) {
+    const r = b.getBoundingClientRect();
+    if (!r.width || !r.height || getComputedStyle(b).visibility === 'hidden') continue;
+    if (!labels.test((b.innerText || b.getAttribute('aria-label') || '').trim())) continue;
+    let box = null, fixed = null;
+    for (let e = b.parentElement; e && e !== document.body; e = e.parentElement || (e.getRootNode().host || null)) {
+      const t = e.innerText || '';
+      if (!box && t.length < 5000 && /cookie/i.test(t)) box = e;
+      if (/fixed|sticky|absolute/.test(getComputedStyle(e).position)) fixed = e;
+    }
+    if (!box) continue;
+    if (window.__kioskCookies) { (fixed || box).style.setProperty('display', 'none', 'important'); return 'verborgen'; }
+    window.__kioskCookies = true;
+    b.click();
+    return 'geweigerd';
+  }
+  return null;
+}
+async function cookies(s) {
+  for (let i = 0; i < 2; i++) {
+    const done = await s.page.evaluate(declineCookies);
+    if (!done) break;
+    log(s.name + ': cookiemelding ' + done);
+    await sleep(700);
+  }
+  if (s.hide && s.hidden !== s.page) s.hidden = s.page, await s.page.addStyleTag({ content: s.hide + '{display:none!important}' });
+}
+
 async function run(s) {
   let fails = 0;
   for (;;) {
     try {
       if (!s.page || s.page.isClosed() || !s.page.browser().connected || Date.now() - s.loaded > RELOAD) await load(s);
       await verify(s);
+      await cookies(s);
       s.image = Buffer.from(await s.page.screenshot({ type: 'jpeg', quality: 88 }));
       s.updated = Date.now(); s.version++;
       if (s.error) log(s.name + ': beeld ok');
