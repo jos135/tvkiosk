@@ -55,6 +55,9 @@ async function prepare(s) {
   if (s.context) await s.context.close().catch(() => {});
   s.context = await b.createBrowserContext();       // sessies van schermen blijven gescheiden
   const page = await s.context.newPage();
+  // Zoom: pagina smaller opmaken en met meer pixels tekenen, zodat tekst groter en scherp is.
+  const zoom = (s.zoom || (s.type === 'zabbix' ? 140 : 100)) / 100;
+  await page.setViewport({ width: Math.round(WIDTH / zoom), height: Math.round(HEIGHT / zoom), deviceScaleFactor: zoom });
   await (await page.createCDPSession()).send('Emulation.setFocusEmulationEnabled', { enabled: true }); // anders pauzeert een dashboard zijn verversing
   page.on('dialog', d => d.dismiss().catch(() => {}));
   if (s.type === 'grafana' && opt.grafana_token) {
