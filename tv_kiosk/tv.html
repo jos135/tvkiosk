@@ -22,10 +22,16 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#e8edf2;fon
 .nobar #music{bottom:1.5vh}
 #cover{position:absolute;left:0;top:0;width:18vh;height:100%;background:#24303c}
 #cover svg,#cover img{position:absolute;left:0;top:0;width:100%;height:100%}
-#cover img{object-fit:cover}
+#cover img{display:none;object-fit:cover}
 #song{position:absolute;left:20vh;right:1.5vh;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%)}
 #song div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
 #room{font-size:2vh;color:#4aa8ff}#title{font-size:3.4vh;font-weight:bold;color:#fff}#artist{font-size:2.6vh;color:#c3ccd5}
+#snow{display:none;position:absolute;left:34vw;bottom:5.2vh;width:52vw;height:18vh;background:#0d1218;background:rgba(13,18,24,.88);border:2px solid #9aa7b4;border-radius:1.4vh;overflow:hidden}
+.nobar #snow{bottom:1.5vh}
+#snowhead{position:absolute;left:1.5%;right:1.5%;top:.7vh;font-size:2vh;color:#4aa8ff}
+#snowtime{position:absolute;right:0;top:.2vh;font-size:1.7vh;color:#9aa7b4}
+#snowlist div{position:absolute;width:47%;white-space:nowrap;font-size:2.1vh}
+#snowlist i{font-style:normal;font-size:1.7vh;color:#9aa7b4}#snowlist b{position:absolute;right:0;color:#fff}
 #set{display:none;position:absolute;left:0;top:0;width:100%;height:100%;background:#0d1218}
 #card{position:absolute;left:28%;top:20%;width:44%}
 #card h1{font-size:5vh;margin:0 0 1vh}#card p{font-size:2.2vh;color:#9aa7b4;margin:0 0 4vh;line-height:1.5}
@@ -38,6 +44,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#e8edf2;fon
 <div id="bar"><div id="prog"></div><span id="tabs"></span><span id="right"></span></div><div id="msg"></div>
 <div id="music"><div id="cover"><svg viewBox="0 0 100 100"><path d="M40 68V34l26-6v34" fill="none" stroke="#9aa7b4" stroke-width="5"/><circle cx="34" cy="68" r="7" fill="#9aa7b4"/><circle cx="60" cy="62" r="7" fill="#9aa7b4"/></svg><img id="art" alt=""></div>
 <div id="song"><div id="room"></div><div id="title"></div><div id="artist"></div></div></div>
+<div id="snow"><div id="snowhead">Sneeuwhoogte Oostenrijk<span id="snowtime"></span></div><div id="snowlist"></div></div>
 <svg id="clock" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0d1218" fill-opacity=".88" stroke="#9aa7b4" stroke-width="2"/><g id="ticks" stroke="#e8edf2"></g>
 <g stroke-linecap="round"><line id="hh" x1="50" y1="50" x2="50" y2="27" stroke="#fff" stroke-width="5"/><line id="mm" x1="50" y1="50" x2="50" y2="14" stroke="#fff" stroke-width="3.4"/><line id="ss" x1="50" y1="58" x2="50" y2="12" stroke="#4aa8ff" stroke-width="1.4"/></g><circle cx="50" cy="50" r="3" fill="#4aa8ff"/></svg></div>
 <div id="set"><div id="card"><h1>TV Kiosk</h1>
@@ -71,7 +78,7 @@ else{var sys=window.webOSSystem||window.PalmSystem;if(sys)apply(sys.launchParams
 
 var imgs=[el('a'),el('b')],front=0,shown='',busy=0,lastOk=now(),fixed=-1,count=0,cur=0,seq=0;
 function say(t){el('msg').style.display=t?'block':'none';el('msg').textContent=t||'';
-  el('clock').style.marginBottom=el('music').style.marginBottom=el('msg').offsetHeight+'px';}   // klok en muziek schuiven boven de melding
+  el('clock').style.marginBottom=el('music').style.marginBottom=el('snow').style.marginBottom=el('msg').offsetHeight+'px';}   // blokjes onderin schuiven boven de melding
 function two(n){return(n<10?'0':'')+n;}
 function show(s){
   var key=s.index+'-'+s.version;
@@ -113,19 +120,35 @@ function music(m){
   art=src;el('art').style.display='none';
   if(src)el('art').src=src;else el('art').removeAttribute('src');
 }
+// Sneeuwhoogtes in het midden onderin, in twee kolommen.
+var snowKey='';
+function snow(s){
+  var key=s?JSON.stringify(s):'';
+  if(key===snowKey)return;
+  snowKey=key;el('snow').style.display=s?'block':'none';
+  if(!s)return;
+  el('snowtime').textContent='GeoSphere Austria, '+s.time;
+  var list=el('snowlist'),rows=Math.ceil(s.places.length/2),h=14/Math.max(4,rows);list.innerHTML='';
+  for(var i=0;i<s.places.length;i++){
+    var p=s.places[i],d=document.createElement('div'),info=document.createElement('i'),cm=document.createElement('b');
+    d.style.left=i<rows?'1.5%':'51.5%';d.style.top=(3.4+(i%rows)*h)+'vh';d.style.lineHeight=h+'vh';
+    info.textContent=p.info||'';cm.textContent=p.cm===null?'\u2013':p.cm+' cm';
+    d.appendChild(document.createTextNode(p.name+' '));d.appendChild(info);d.appendChild(cm);list.appendChild(d);
+  }
+}
 function poll(){
   if(el('set').style.display==='block')return;
   var x=new XMLHttpRequest();
   x.open('GET',cfg.server+'/state?'+(fixed>=0?'screen='+fixed:'start='+cfg.start)+'&t='+now());x.timeout=5000;
   x.onload=function(){
     if(x.status!==200){say(x.responseText);return;}
-    lastOk=now();var s=JSON.parse(x.responseText);count=s.names.length;cur=s.index;tabs(s);show(s);music(s.music);
+    lastOk=now();var s=JSON.parse(x.responseText);count=s.names.length;cur=s.index;tabs(s);show(s);music(s.music);snow(s.snow);
     if(s.age===null)say(s.name+': '+(s.error||'wordt geladen'));
     else if(s.age>s.maxAge)say('LET OP: '+s.name+' is '+(s.age<120?s.age+' seconden':Math.round(s.age/60)+' minuten')+' oud. '+(s.error||''));
     else say('');
   };
   x.send();
-  if(now()-lastOk>15000)music(null);
+  if(now()-lastOk>15000){music(null);snow(null);}
   if(now()-lastOk>15000)say('LET OP: geen verbinding met '+(cfg.server||'de kiosk')+(shown?', dit beeld is oud':''));
 }
 function settings(){el('srv').value=cfg.server.replace(/^http:\/\//,'');el('st').value=cfg.start+1;el('set').style.display='block';el('srv').focus();}

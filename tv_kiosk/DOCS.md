@@ -38,6 +38,13 @@ Repositories, plak de URL en installeer **TV Kiosk**.
   Home Assistant (je profiel > Beveiliging > Langdurige toegangstokens). De gebruiker moet beheerder zijn.
 - `music_players`: welke spelers meetellen, bijvoorbeeld `media_player.keuken`. Speelt er meer dan één, dan wint de
   bovenste. Leeg: alle spelers van Music Assistant, met groepen achteraan.
+- `snow`: toont onderin het midden sneeuwhoogtes in Oostenrijk, van GeoSphere Austria (CC BY 4.0). De app heeft
+  hiervoor internet nodig en ververst elk half uur.
+- `snow_places`: de plaatsen, maximaal 10, in de volgorde op het scherm. `info` is de grijze tekst achter de naam.
+  - met `station`: gemeten waarde van dat weerstation. De nummers staan in
+    `https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min/metadata`; niet elk station meet sneeuw.
+  - met `lat` en `lon`: berekende waarde voor die vierkante kilometer, meestal van gisteren.
+  - een streepje betekent dat er geen recente waarde is.
 - `ignore_certificate_errors`: alleen bij een zelfondertekend certificaat. Hiermee wordt het
   certificaat van Grafana en Zabbix niet meer gecontroleerd.
 

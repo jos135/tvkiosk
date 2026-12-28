@@ -1,5 +1,5 @@
 name: TV Kiosk
-version: "1.6.0"
+version: "1.7.0"
 slug: tv_kiosk
 description: Toont Grafana en Zabbix afwisselend op tv's, zonder inlog op de tv
 arch:
@@ -37,6 +37,36 @@ options:
   music_players: []
   ha_url: ""
   ha_token: ""
+  snow: true
+  snow_places:
+    - name: Dachstein West
+      info: berekend
+      lat: 47.545
+      lon: 13.475
+    - name: Pitztaler Gletscher
+      info: 2864 m
+      station: "11316"
+    - name: Dachstein Gletscher
+      info: 2520 m
+      station: "11268"
+    - name: Hahnenkamm
+      info: 1667 m
+      station: "8989044"
+    - name: Katschberg
+      info: 1635 m
+      station: "11349"
+    - name: Hintertux
+      info: 1505 m
+      station: "11250"
+    - name: Warth
+      info: 1478 m
+      station: "11308"
+    - name: St. Anton
+      info: 1304 m
+      station: "11311"
+    - name: Saalbach
+      info: 975 m
+      station: "11366"
 schema:
   grafana_token: password?
   zabbix_user: str?
@@ -60,3 +90,10 @@ schema:
     - match(^media_player\.[a-z0-9_]+$)
   ha_url: str?
   ha_token: password?
+  snow: bool?
+  snow_places:
+    - name: str
+      info: str?
+      station: str?
+      lat: float?
+      lon: float?

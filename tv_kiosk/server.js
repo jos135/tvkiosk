@@ -12,7 +12,9 @@ const WIDTH = opt.width || 1920, HEIGHT = opt.height || 1040;
 const REFRESH = (opt.refresh_seconds || 5) * 1000;
 const RELOAD = (opt.reload_minutes || 60) * 60000;
 const TV = fs.readFileSync(path.join(__dirname, 'tv.html'));
-const IPK_NAME = fs.readdirSync(__dirname).find(f => /^org\.tvkiosk\.app_.*\.ipk$/.test(f));
+// Nieuwste versie, ook als er nog een oud pakket naast staat.
+const IPK_NAME = fs.readdirSync(__dirname).filter(f => /^org\.tvkiosk\.app_.*\.ipk$/.test(f))
+  .sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).pop();
 const IPK = fs.readFileSync(path.join(__dirname, IPK_NAME));
 const ICON = fs.readFileSync(path.join(__dirname, 'icon.png'));
 // Repository voor Homebrew Channel op de tv: alleen de LG-app.
@@ -230,6 +232,66 @@ async function runMusic() {
   }
 }
 
+// Sneeuwhoogtes van GeoSphere Austria (CC BY 4.0). Met station: gemeten. Met lat/lon: dagelijks berekend per km2.
+const GEO = process.env.GEOSPHERE || 'https://dataset.api.hub.geosphere.at/v1';
+const DAY = 86400000;
+const places = (opt.snow_places || []).slice(0, 10).map(p => ({ ...p, cm: null, at: 0 }));
+let snowTime = 0;
+
+async function geo(url) {
+  const r = await fetch(GEO + url, { signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+// Laatste echte waarde van een meetreeks, met tijdstip.
+function latest(d, feature, name) {
+  const data = feature.properties.parameters[name].data;
+  for (let i = data.length - 1; i >= 0; i--) if (typeof data[i] === 'number') return { value: data[i], at: Date.parse(d.timestamps[i].replace(/T(\d\d:\d\d)\+/, 'T$1:00+')) };
+  return null;
+}
+async function updateStations() {
+  const list = places.filter(p => p.station);
+  if (!list.length) return;
+  const d = await geo('/station/current/tawes-v1-10min?parameters=SCHNEE&station_ids=' + list.map(p => encodeURIComponent(p.station)).join(','));
+  for (const f of d.features) {
+    const v = latest(d, f, 'SCHNEE');
+    if (!v) continue;
+    for (const p of list) if (String(p.station) === String(f.properties.station) && v.at >= p.at) { p.cm = Math.max(0, Math.round(v.value)); p.at = v.at; }
+    snowTime = Math.max(snowTime, v.at);
+  }
+}
+async function updateGrid() {
+  const list = places.filter(p => !p.station && typeof p.lat === 'number' && typeof p.lon === 'number');
+  if (!list.length) return;
+  const day = t => new Date(t).toISOString().slice(0, 10);
+  const d = await geo(`/timeseries/historical/snowgrid_cl-v2-1d-1km?parameters=snow_depth&output_format=geojson&start=${day(Date.now() - 5 * DAY)}&end=${day(Date.now())}`
+    + list.map(p => `&lat_lon=${p.lat},${p.lon}`).join(''));
+  for (const p of list) for (const f of d.features) {
+    const [lon, lat] = f.geometry.coordinates;
+    if (Math.abs(lon - p.lon) > 0.01 || Math.abs(lat - p.lat) > 0.01) continue;
+    const v = latest(d, f, 'snow_depth');
+    if (v) { p.cm = Math.round(v.value * 100); p.at = v.at; snowTime = snowTime || v.at; }
+  }
+}
+function snow() {
+  if (!snowTime) return null;
+  const t = new Date(snowTime), two = n => String(n).padStart(2, '0');
+  const today = t.toDateString() === new Date().toDateString();
+  return {
+    time: (today ? '' : two(t.getDate()) + '-' + two(t.getMonth() + 1) + ' ') + two(t.getHours()) + ':' + two(t.getMinutes()),
+    // Te oude waarde liever niet tonen: station 1 dag, berekening 5 dagen.
+    places: places.map(p => ({ name: p.name, info: p.info || '', cm: Date.now() - p.at < (p.station ? 1 : 5) * DAY ? p.cm : null })),
+  };
+}
+async function runSnow() {
+  if (opt.snow === false || !places.length) return;
+  for (;;) {
+    let ok = true;
+    for (const f of [updateStations, updateGrid]) await f().catch(e => { ok = false; log('Sneeuw: ' + String(e.message).split('\n')[0]); });
+    await sleep(ok ? 1800000 : 300000);
+  }
+}
+
 const allowed = (opt.allowed_ips || []).filter(Boolean);
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -255,7 +317,7 @@ http.createServer((req, res) => {
     const i = screens[fixed] ? fixed : c.i, s = screens[i];
     return send(200, 'application/json', JSON.stringify({
       index: i, name: s.name, names: screens.map(x => x.name), seconds: c.seconds, remaining: c.remaining, version: s.version, error: s.error,
-      age: s.updated ? Math.round((Date.now() - s.updated) / 1000) : null, maxAge: Math.max(30, REFRESH / 1000 * 4), music,
+      age: s.updated ? Math.round((Date.now() - s.updated) / 1000) : null, maxAge: Math.max(30, REFRESH / 1000 * 4), music, snow: snow(),
     }));
   }
   const k = u.pathname.match(/^\/cover\/([0-9a-f]{16})$/);
@@ -266,6 +328,7 @@ http.createServer((req, res) => {
 }).listen(PORT, () => log('Luistert op poort ' + PORT));
 
 runMusic();
+runSnow();
 (async () => {
   while (!browser) await getBrowser().catch(async e => { log('Browser start niet: ' + e.message); await sleep(10000); });
   screens.forEach((s, i) => setTimeout(() => run(s), i * 1000));
