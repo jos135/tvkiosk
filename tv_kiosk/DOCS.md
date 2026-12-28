@@ -6,6 +6,7 @@ om de beurt op één webpagina. Op de tv's staan dus geen wachtwoorden en is gee
 ## 1. Accounts
 - **Grafana:** Administration > Users and access > Service accounts. Maak een account met rol
   **Viewer** en genereer een token. SAML voor gewone gebruikers blijft ongewijzigd.
+  Bij Amazon Managed Grafana is een token maximaal 30 dagen geldig.
 - **Zabbix:** maak een gebruiker met alleen leesrechten op de benodigde hostgroepen, en deel het
   dashboard met die gebruiker. Gebruikt Zabbix standaard ook SAML, zet deze gebruiker dan in een
   groep met Frontend access = Internal.
@@ -31,10 +32,20 @@ Repositories, plak de URL en installeer **TV Kiosk**.
   certificaat van Grafana en Zabbix niet meer gecontroleerd.
 
 ## 4. Tv's
-Open op de tv `http://IP-VAN-HOME-ASSISTANT:8099/`. Met `/?start=1` begint een tv bij het tweede
-scherm, zodat de ene Grafana toont terwijl de andere Zabbix toont.
-Druk op OK op de afstandsbediening voor volledig scherm. `homeassistant-voorbeeld.yaml` opent de
-pagina automatisch.
+**Met de LG-app (geroote tv):** open Homebrew Channel, kies Settings > Add
+repository, vul `http://IP-VAN-HOME-ASSISTANT:8099/apps.json` in en installeer **TV Kiosk** uit de lijst.
+De tv haalt de app rechtstreeks bij deze Home Assistant-app op.
+Vul bij de eerste start het adres in, bijvoorbeeld `192.168.1.10:8099`, of laat Home Assistant dit
+meegeven (zie `homeassistant-voorbeeld.yaml`). Afstandsbediening:
+- links/rechts: ander scherm, dat blijft staan
+- OK: vastzetten of weer afwisselen
+- blauwe knop: instellingen
+
+Parameters: `server`, `start` (1 = eerste scherm, 2 = tweede) en `bar` (0 = zonder balk onderin; zet
+dan `height` op 1080).
+
+**Zonder LG-app:** open `http://IP-VAN-HOME-ASSISTANT:8099/` in de browser van de tv, of `/?start=2`
+om bij het tweede scherm te beginnen. Druk op OK voor volledig scherm.
 
 ## Problemen
 Een rode balk onderin meldt een mislukte login of verouderd beeld. Details staan in het logboek

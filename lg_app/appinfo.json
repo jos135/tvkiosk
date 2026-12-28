@@ -1,0 +1,13 @@
+{
+  "id": "org.tvkiosk.app",
+  "version": "1.0.0",
+  "vendor": "TV Kiosk",
+  "type": "web",
+  "main": "index.html",
+  "title": "TV Kiosk",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#0d1218",
+  "iconColor": "#0d1218",
+  "resolution": "1920x1080"
+}

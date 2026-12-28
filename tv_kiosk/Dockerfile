@@ -5,7 +5,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY package.json ./
 RUN npm install --omit=dev --no-audit --no-fund
-COPY server.js tv.html ./
+COPY server.js tv.html icon.png org.tvkiosk.app_*.ipk ./
 ENV CHROMIUM=/usr/bin/chromium TZ=Europe/Amsterdam
 EXPOSE 8099
 CMD ["node", "server.js"]

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><title>TV Kiosk</title>
+<meta name="viewport" content="width=1920">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#e8edf2;font-family:"LG Smart UI","Noto Sans",Arial,sans-serif}
+#stage{position:absolute;left:0;top:0;width:100%;height:100%}
+#view{position:absolute;left:0;right:0;top:0;bottom:3.7vh}
+.nobar #view{bottom:0}.nobar #bar{display:none}
+#view img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;opacity:0;-webkit-transition:opacity .7s;transition:opacity .7s}
+#view img.on{opacity:1}
+#bar{position:absolute;left:0;right:0;bottom:0;height:3.7vh;background:#0d1218;font-size:1.9vh;line-height:3.7vh;padding:0 1vw;white-space:nowrap}
+#tabs span{display:inline-block;margin-right:1.6vw;color:#6f7d8c}
+#tabs span.on{color:#fff;font-weight:bold}
+#right{position:absolute;right:1vw;top:0;color:#9aa7b4}
+#prog{position:absolute;left:0;top:0;height:2px;width:0;background:#4aa8ff}
+#msg{display:none;position:absolute;left:0;right:0;bottom:3.7vh;padding:1.6vh 2vw;background:#b3261e;color:#fff;font-size:2.6vh;font-weight:bold;text-align:center}
+.nobar #msg{bottom:0}
+#set{display:none;position:absolute;left:0;top:0;width:100%;height:100%;background:#0d1218}
+#card{position:absolute;left:28%;top:20%;width:44%}
+#card h1{font-size:5vh;margin:0 0 1vh}#card p{font-size:2.2vh;color:#9aa7b4;margin:0 0 4vh;line-height:1.5}
+#card label{display:block;font-size:2.2vh;margin:0 0 1vh}
+#card input{width:100%;font-size:2.8vh;padding:1.4vh 1vw;margin:0 0 3vh;border:3px solid #33404d;border-radius:8px;background:#161e27;color:#fff;outline:none}
+#card button{font-size:2.6vh;padding:1.4vh 2.4vw;border:3px solid transparent;border-radius:8px;background:#1f6fb8;color:#fff;outline:none}
+#card input:focus,#card button:focus{border-color:#8ecbff}
+</style></head><body>
+<div id="stage"><div id="view"><img id="a" alt=""><img id="b" alt=""></div>
+<div id="bar"><div id="prog"></div><span id="tabs"></span><span id="right"></span></div><div id="msg"></div></div>
+<div id="set"><div id="card"><h1>TV Kiosk</h1>
+<p>Vul het adres in van de computer waarop de kiosk-app draait. Met de blauwe knop kom je hier later terug.</p>
+<label for="srv">Adres</label><input id="srv" placeholder="192.168.1.10:8099">
+<label for="st">Beginnen met scherm</label><input id="st" value="1">
+<button id="save">Opslaan en starten</button></div></div>
+<script>
+// Bewust oude JavaScript: oudere webOS-tv's hebben een oude browser.
+(function(){
+function el(i){return document.getElementById(i);}
+function now(){return new Date().getTime();}
+var web=location.protocol.indexOf('http')===0, APP='org.tvkiosk.app';
+var cfg={server:'',start:0,bar:1};
+try{var o=JSON.parse(localStorage.getItem('kiosk')||'{}');for(var k in o)cfg[k]=o[k];}catch(e){}
+function keep(){try{localStorage.setItem('kiosk',JSON.stringify(cfg));}catch(e){}}
+function clean(s){s=String(s||'').replace(/^\s+|\s+$/g,'').replace(/\/+$/,'');return s&&!/^https?:\/\//.test(s)?'http://'+s:s;}
+
+// Instellingen uit de adresregel (browser) of van Home Assistant (startparameters).
+function apply(p){
+  if(!p)return;if(typeof p==='string'){try{p=JSON.parse(p);}catch(e){return;}}
+  if(p.server)cfg.server=clean(p.server);
+  if(p.start!==undefined)cfg.start=Math.max(0,(parseInt(p.start,10)||1)-1);
+  if(p.bar!==undefined)cfg.bar=parseInt(p.bar,10)?1:0;
+  keep();
+}
+if(web){cfg={server:'',start:0,bar:1};var q=location.search;var m=q.match(/[?&]start=(\d+)/);if(m)cfg.start=Math.max(0,m[1]-1);if(/[?&]bar=0/.test(q))cfg.bar=0;}
+else{var sys=window.webOSSystem||window.PalmSystem;if(sys)apply(sys.launchParams);
+  document.addEventListener('webOSLaunch',function(e){apply(e.detail);begin();});
+  document.addEventListener('webOSRelaunch',function(e){apply(e.detail);begin();var s=window.webOSSystem||window.PalmSystem;if(s&&s.activate)s.activate();});}
+
+var imgs=[el('a'),el('b')],front=0,shown='',busy=0,lastOk=now(),fixed=-1,count=0,cur=0,seq=0;
+function say(t){el('msg').style.display=t?'block':'none';el('msg').textContent=t||'';}
+function two(n){return(n<10?'0':'')+n;}
+function show(s){
+  var key=s.index+'-'+s.version;
+  if(s.age===null||key===shown||(busy&&now()-busy<15000))return;
+  busy=now();var next=imgs[1-front],mine=++seq;
+  next.onload=function(){if(mine!==seq)return;imgs[front].className='';next.className='on';front=1-front;shown=key;busy=0;};
+  next.onerror=function(){if(mine===seq)busy=0;};
+  next.src=cfg.server+'/shot/'+s.index+'.jpg?v='+key+'-'+now();
+}
+function tabs(s){
+  var t=el('tabs');
+  if(t.childNodes.length!==s.names.length){t.innerHTML='';for(var i=0;i<s.names.length;i++){t.appendChild(document.createElement('span'));}}
+  for(var j=0;j<s.names.length;j++){t.childNodes[j].textContent=s.names[j];t.childNodes[j].className=j===s.index?'on':'';}
+  var d=new Date();
+  el('right').textContent=(fixed>=0?'Vastgezet, OK = verder   ':'')+two(d.getHours())+':'+two(d.getMinutes());
+  el('prog').style.width=fixed>=0?'0':(100*(1-s.remaining/s.seconds))+'%';
+}
+function poll(){
+  if(el('set').style.display==='block')return;
+  var x=new XMLHttpRequest();
+  x.open('GET',cfg.server+'/state?'+(fixed>=0?'screen='+fixed:'start='+cfg.start)+'&t='+now());x.timeout=5000;
+  x.onload=function(){
+    if(x.status!==200){say(x.responseText);return;}
+    lastOk=now();var s=JSON.parse(x.responseText);count=s.names.length;cur=s.index;tabs(s);show(s);
+    if(s.age===null)say(s.name+': '+(s.error||'wordt geladen'));
+    else if(s.age>s.maxAge)say('LET OP: '+s.name+' is '+(s.age<120?s.age+' seconden':Math.round(s.age/60)+' minuten')+' oud. '+(s.error||''));
+    else say('');
+  };
+  x.send();
+  if(now()-lastOk>15000)say('LET OP: geen verbinding met '+(cfg.server||'de kiosk')+(shown?', dit beeld is oud':''));
+}
+function settings(){el('srv').value=cfg.server.replace(/^http:\/\//,'');el('st').value=cfg.start+1;el('set').style.display='block';el('srv').focus();}
+function begin(){
+  document.body.className=cfg.bar?'':'nobar';
+  if(!web&&!cfg.server){settings();return;}
+  el('set').style.display='none';if(document.activeElement)document.activeElement.blur();
+  shown='';busy=0;fixed=-1;lastOk=now();poll();
+}
+el('save').onclick=function(){apply({server:el('srv').value,start:el('st').value});if(cfg.server)begin();else el('srv').focus();};
+
+function full(){var e=document.documentElement;if(!web||document.fullscreenElement||document.webkitFullscreenElement)return;var f=e.requestFullscreen||e.webkitRequestFullscreen;if(f){var p=f.call(e);if(p&&p['catch'])p['catch'](function(){});}}
+document.addEventListener('click',full);
+document.addEventListener('keydown',function(e){
+  var c=e.keyCode;
+  if(el('set').style.display==='block'){
+    var f=[el('srv'),el('st'),el('save')],i=f.indexOf(document.activeElement);
+    if(c===40||(c===13&&i<2)){f[Math.min(2,i+1)].focus();e.preventDefault();}
+    else if(c===38){f[Math.max(0,i-1)].focus();e.preventDefault();}
+    return;
+  }
+  full();
+  if(c===406&&!web){settings();return;}
+  if(!count)return;
+  if(c===39||c===37){fixed=(cur+(c===39?1:count-1))%count;poll();}
+  else if(c===13){fixed=fixed>=0?-1:(web&&!document.fullscreenElement?-1:cur);poll();}
+});
+
+// Tegen inbranden: het hele beeld schuift elke minuut een paar pixels op.
+var pos=[[0,0],[3,0],[3,3],[0,3],[-3,3],[-3,0],[-3,-3],[0,-3],[3,-3]],step=0;
+setInterval(function(){step=(step+1)%pos.length;el('stage').style.left=pos[step][0]+'px';el('stage').style.top=pos[step][1]+'px';},60000);
+
+// Schermbeveiliging van LG tegenhouden zolang de app zichtbaar is.
+var Bridge=window.WebOSServiceBridge||window.PalmServiceBridge,bridges=[];
+if(!web&&Bridge){
+  var client=APP+'.'+now(),base='luna://com.webos.service.tvpower/power/';
+  var call=function(m,p,cb){var b=new Bridge();bridges.push(b);if(bridges.length>20)bridges.splice(1,1);b.onservicecallback=cb||function(){};b.call(base+m,JSON.stringify(p));};
+  call('registerScreenSaverRequest',{subscribe:true,clientName:client},function(r){
+    try{r=JSON.parse(r);}catch(e){return;}
+    if(r.timestamp)call('responseScreenSaverRequest',{clientName:client,ack:!!document.hidden,timestamp:r.timestamp});
+    else if(r.returnValue===false&&window.console)console.log('Schermbeveiliging niet te blokkeren: '+r.errorText);
+  });
+}
+setInterval(poll,1000);begin();
+})();
+</script></body></html>

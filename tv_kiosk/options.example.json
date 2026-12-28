@@ -9,7 +9,7 @@
   "refresh_seconds": 5,
   "reload_minutes": 60,
   "width": 1920,
-  "height": 1080,
+  "height": 1040,
   "ignore_certificate_errors": false,
   "allowed_ips": []
 }

@@ -1,5 +1,5 @@
 name: TV Kiosk
-version: "1.0.0"
+version: "1.2.0"
 slug: tv_kiosk
 description: Toont Grafana en Zabbix afwisselend op tv's, zonder inlog op de tv
 arch:
@@ -28,7 +28,7 @@ options:
   refresh_seconds: 5
   reload_minutes: 60
   width: 1920
-  height: 1080
+  height: 1040
   ignore_certificate_errors: false
   allowed_ips: []
 schema:

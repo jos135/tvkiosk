@@ -30,17 +30,23 @@ actions:
             target:
               entity_id: media_player.tv_1
             data:
-              command: system.launcher/open
+              command: system.launcher/launch
               payload:
-                target: "http://IP-VAN-HOME-ASSISTANT:8099/"
+                id: org.tvkiosk.app
+                params:
+                  server: "IP-VAN-HOME-ASSISTANT:8099"
+                  start: 1
             continue_on_error: true
           - action: webostv.command
             target:
               entity_id: media_player.tv_2
             data:
-              command: system.launcher/open
+              command: system.launcher/launch
               payload:
-                target: "http://IP-VAN-HOME-ASSISTANT:8099/?start=1"
+                id: org.tvkiosk.app
+                params:
+                  server: "IP-VAN-HOME-ASSISTANT:8099"
+                  start: 2
             continue_on_error: true
       - conditions:
           - condition: trigger

@@ -3,14 +3,32 @@
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
+const crypto = require('crypto');
 const puppeteer = require('puppeteer-core');
 
 const opt = JSON.parse(fs.readFileSync(process.env.OPTIONS || '/data/options.json', 'utf8'));
 const PORT = Number(process.env.PORT || 8099);
-const WIDTH = opt.width || 1920, HEIGHT = opt.height || 1080;
+const WIDTH = opt.width || 1920, HEIGHT = opt.height || 1040;
 const REFRESH = (opt.refresh_seconds || 5) * 1000;
 const RELOAD = (opt.reload_minutes || 60) * 60000;
 const TV = fs.readFileSync(path.join(__dirname, 'tv.html'));
+const IPK_NAME = fs.readdirSync(__dirname).find(f => /^org\.tvkiosk\.app_.*\.ipk$/.test(f));
+const IPK = fs.readFileSync(path.join(__dirname, IPK_NAME));
+const ICON = fs.readFileSync(path.join(__dirname, 'icon.png'));
+// Repository voor Homebrew Channel op de tv: alleen de LG-app.
+function homebrew(host) {
+  const base = 'http://' + host, id = 'org.tvkiosk.app', title = 'TV Kiosk', iconUri = base + '/icon.png';
+  const text = 'Toont Grafana en Zabbix afwisselend op de tv';
+  const manifest = {
+    id, version: IPK_NAME.split('_')[1], type: 'web', title, appDescription: text, iconUri, sourceUrl: base + '/',
+    rootRequired: false, ipkUrl: base + '/' + IPK_NAME, ipkSize: IPK.length,
+    ipkHash: { sha256: crypto.createHash('sha256').update(IPK).digest('hex') },
+  };
+  return {
+    paging: { page: 1, count: 1, maxPage: 1, itemsTotal: 1 },
+    packages: [{ id, title, iconUri, manifestUrl: base + '/manifest.json', shortDescription: text, manifest }],
+  };
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
@@ -116,13 +134,13 @@ const total = screens.reduce((n, s) => n + s.seconds, 0) * 1000;
 function current(shift) {                           // klok van de server: alle tv's lopen gelijk
   let t = Date.now() % total, i = 0;
   while (t >= screens[i].seconds * 1000) t -= screens[i++].seconds * 1000;
-  return (i + shift) % screens.length;
+  return { i: (i + shift) % screens.length, seconds: screens[i].seconds, remaining: Math.round(screens[i].seconds - t / 1000) };
 }
 
 const allowed = (opt.allowed_ips || []).filter(Boolean);
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
-  const send = (code, type, body) => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(body); };
+  const send = (code, type, body) => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end(body); };
   if (u.pathname === '/health') {
     const ok = !!browser && browser.connected;
     return send(ok ? 200 : 503, 'text/plain', ok ? 'ok' : 'browser niet actief');
@@ -130,10 +148,20 @@ http.createServer((req, res) => {
   const ip = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
   if (allowed.length && !allowed.includes(ip)) { log('Geweigerd: ' + ip); return send(403, 'text/plain', 'Geen toegang voor ' + ip); }
   if (u.pathname === '/') return send(200, 'text/html; charset=utf-8', TV);
+  if (u.pathname === '/apps.json' || u.pathname === '/manifest.json') {
+    const host = req.headers.host || '';
+    if (!/^[\w.\-\[\]:]+$/.test(host)) return send(400, 'text/plain', 'Ongeldig adres');
+    const repo = homebrew(host);
+    return send(200, 'application/json', JSON.stringify(u.pathname === '/apps.json' ? repo : repo.packages[0].manifest));
+  }
+  if (u.pathname === '/icon.png') return send(200, 'image/png', ICON);
+  if (u.pathname === '/' + IPK_NAME) return send(200, 'application/octet-stream', IPK);
   if (u.pathname === '/state') {
-    const i = current(Math.abs(parseInt(u.searchParams.get('start'), 10)) || 0), s = screens[i];
+    const c = current(Math.abs(parseInt(u.searchParams.get('start'), 10)) || 0);
+    const fixed = parseInt(u.searchParams.get('screen'), 10);
+    const i = screens[fixed] ? fixed : c.i, s = screens[i];
     return send(200, 'application/json', JSON.stringify({
-      index: i, name: s.name, version: s.version, error: s.error,
+      index: i, name: s.name, names: screens.map(x => x.name), seconds: c.seconds, remaining: c.remaining, version: s.version, error: s.error,
       age: s.updated ? Math.round((Date.now() - s.updated) / 1000) : null, maxAge: Math.max(30, REFRESH / 1000 * 4),
     }));
   }
