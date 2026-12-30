@@ -13,17 +13,17 @@
       "shortDescription": "Toont Grafana en Zabbix afwisselend op de tv",
       "manifest": {
         "id": "org.tvkiosk.app",
-        "version": "1.4.0",
+        "version": "1.5.0",
         "type": "web",
         "title": "KjosK",
         "appDescription": "Toont Grafana en Zabbix afwisselend op de tv",
         "iconUri": "https://raw.githubusercontent.com/jos135/tvkiosk/main/tv_kiosk/icon.png",
         "sourceUrl": "https://github.com/jos135/tvkiosk",
         "rootRequired": false,
-        "ipkUrl": "https://raw.githubusercontent.com/jos135/tvkiosk/main/tv_kiosk/org.tvkiosk.app_1.4.0_all.ipk",
-        "ipkSize": 24414,
+        "ipkUrl": "https://raw.githubusercontent.com/jos135/tvkiosk/main/tv_kiosk/org.tvkiosk.app_1.5.0_all.ipk",
+        "ipkSize": 23694,
         "ipkHash": {
-          "sha256": "80dc1ce8d05f98a62833e232b2d60caccbaad7186af87e2adf52824fe5ae3ae6"
+          "sha256": "6cd61bb8c84a15fa1b0bb66107fd47d7efb77a1f34e83cbb436f9cd728318a58"
         }
       }
     }

@@ -1,6 +1,6 @@
 {
   "id": "org.tvkiosk.app",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "vendor": "KjosK",
   "type": "web",
   "main": "index.html",

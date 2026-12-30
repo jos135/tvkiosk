@@ -1,5 +1,5 @@
 name: KjosK
-version: "1.8.0"
+version: "1.8.1"
 slug: tv_kiosk
 description: Toont Grafana en Zabbix afwisselend op tv's, zonder inlog op de tv
 arch:

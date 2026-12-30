@@ -64,7 +64,8 @@ dan `height` op 1080).
 **Zonder LG-app:** open `http://IP-VAN-HOME-ASSISTANT:8099/` in de browser van de tv, of `/?start=2`
 om bij het tweede scherm te beginnen. Druk op OK voor volledig scherm.
 
-Linksonder staat de muziek die speelt, met kamer, titel, artiest en hoes. Zonder muziek is het blokje weg.
+Linksonder staat de muziek die speelt, met kamer, titel, artiest en hoes. Lange teksten schuiven heen en weer.
+Zonder muziek is het blokje weg.
 Rechtsonder staat een analoge klok over het dashboard heen. De klok gebruikt de tijd van de tv.
 Na een update van de LG-app: werk **KjosK** ook op de tv bij via Homebrew Channel.
 

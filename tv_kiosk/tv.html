@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#e8edf2;fon
 #cover svg,#cover img{position:absolute;left:0;top:0;width:100%;height:100%}
 #cover img{display:none;object-fit:cover}
 #song{position:absolute;left:20vh;right:1.5vh;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%)}
-#song div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+#song div{white-space:nowrap;overflow:hidden;line-height:1.3}#song span{display:inline-block}
 #room{font-size:2vh;color:#4aa8ff}#title{font-size:3.4vh;font-weight:bold;color:#fff}#artist{font-size:2.6vh;color:#c3ccd5}
 #snow{display:none;position:absolute;left:34vw;bottom:5.2vh;width:52vw;height:18vh;background:#0d1218;background:rgba(13,18,24,.88);border:2px solid #9aa7b4;border-radius:1.4vh;overflow:hidden}
 .nobar #snow{bottom:1.5vh}
@@ -114,10 +114,30 @@ function clock(){
 var art='';
 el('art').onload=function(){el('art').style.display='block';};
 el('art').onerror=function(){el('art').style.display='none';};
+// Past een tekst niet, dan schuift hij heen en weer zodat alles te lezen is.
+function scroller(id){
+  var box=el(id),s=document.createElement('span'),text=null,timer;box.appendChild(s);
+  function move(x,sec){
+    s.style.webkitTransition='-webkit-transform '+sec+'s linear';s.style.transition='transform '+sec+'s linear';
+    s.style.webkitTransform='translateX('+x+'px)';s.style.transform='translateX('+x+'px)';
+  }
+  function go(there){
+    var extra=s.offsetWidth-box.clientWidth,sec=extra/(window.innerHeight*0.06);
+    if(extra<=0){move(0,0);timer=setTimeout(function(){go(true);},3000);return;}
+    move(there?-extra:0,sec);
+    timer=setTimeout(function(){go(!there);},sec*1000+3000);
+  }
+  return function(t){
+    if(t===text)return;
+    text=t;clearTimeout(timer);s.textContent=t;move(0,0);
+    timer=setTimeout(function(){go(true);},3000);
+  };
+}
+var setRoom=scroller('room'),setTitle=scroller('title'),setArtist=scroller('artist');
 function music(m){
   el('music').style.display=m?'block':'none';
   if(!m)return;
-  el('room').textContent=m.room||'';el('title').textContent=m.title||'';el('artist').textContent=m.artist||'';
+  setRoom(m.room||'');setTitle(m.title||'');setArtist(m.artist||'');
   var src=m.cover?cfg.server+'/cover/'+m.cover:'';
   if(src===art)return;
   art=src;el('art').style.display='none';
