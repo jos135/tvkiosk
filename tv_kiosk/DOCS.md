@@ -1,4 +1,4 @@
-# TV Kiosk
+# KjosK
 
 De app logt zelf in op Grafana en Zabbix, maakt om de paar seconden een beeld en toont die
 om de beurt op één webpagina. Op de tv's staan dus geen wachtwoorden en is geen SAML nodig.
@@ -12,9 +12,9 @@ om de beurt op één webpagina. Op de tv's staan dus geen wachtwoorden en is gee
   groep met Frontend access = Internal.
 
 ## 2. Installeren
-**Home Assistant OS, via een repository:** zet de inhoud van `tv-kiosk-repo` in een Git-repository
+**Home Assistant OS, via een repository:** zet de inhoud van dit project in een Git-repository
 (`repository.yaml` in de hoofdmap). Ga naar Instellingen > Apps > App store > menu rechtsboven >
-Repositories, plak de URL en installeer **TV Kiosk**.
+Repositories, plak de URL en installeer **KjosK**.
 
 **Home Assistant OS, lokaal:** kopieer de map `tv_kiosk` naar `local_apps` (op oudere versies
 `addons`) en kies in de App store "Check for updates".
@@ -50,7 +50,7 @@ Repositories, plak de URL en installeer **TV Kiosk**.
 
 ## 4. Tv's
 **Met de LG-app (geroote tv):** open Homebrew Channel, kies Settings > Add
-repository, vul `http://IP-VAN-HOME-ASSISTANT:8099/apps.json` in en installeer **TV Kiosk** uit de lijst.
+repository, vul `http://IP-VAN-HOME-ASSISTANT:8099/apps.json` in en installeer **KjosK** uit de lijst.
 De tv haalt de app rechtstreeks bij deze Home Assistant-app op.
 Vul bij de eerste start het adres in, bijvoorbeeld `192.168.1.10:8099`, of laat Home Assistant dit
 meegeven (zie `homeassistant-voorbeeld.yaml`). Afstandsbediening:
@@ -66,7 +66,7 @@ om bij het tweede scherm te beginnen. Druk op OK voor volledig scherm.
 
 Linksonder staat de muziek die speelt, met kamer, titel, artiest en hoes. Zonder muziek is het blokje weg.
 Rechtsonder staat een analoge klok over het dashboard heen. De klok gebruikt de tijd van de tv.
-Na een update van de LG-app: werk **TV Kiosk** ook op de tv bij via Homebrew Channel.
+Na een update van de LG-app: werk **KjosK** ook op de tv bij via Homebrew Channel.
 
 ## Problemen
 Een rode balk onderin meldt een mislukte login of verouderd beeld. Details staan in het logboek

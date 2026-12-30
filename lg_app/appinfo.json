@@ -1,13 +1,14 @@
 {
   "id": "org.tvkiosk.app",
-  "version": "1.3.0",
-  "vendor": "TV Kiosk",
+  "version": "1.4.0",
+  "vendor": "KjosK",
   "type": "web",
   "main": "index.html",
-  "title": "TV Kiosk",
+  "title": "KjosK",
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",
-  "bgColor": "#0d1218",
-  "iconColor": "#0d1218",
-  "resolution": "1920x1080"
+  "bgColor": "#000000",
+  "iconColor": "#ff5230",
+  "resolution": "1920x1080",
+  "splashBackground": "splash.png"
 }

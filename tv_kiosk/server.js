@@ -19,7 +19,7 @@ const IPK = fs.readFileSync(path.join(__dirname, IPK_NAME));
 const ICON = fs.readFileSync(path.join(__dirname, 'icon.png'));
 // Repository voor Homebrew Channel op de tv: alleen de LG-app.
 function homebrew(host) {
-  const base = 'http://' + host, id = 'org.tvkiosk.app', title = 'TV Kiosk', iconUri = base + '/icon.png';
+  const base = 'http://' + host, id = 'org.tvkiosk.app', title = 'KjosK', iconUri = base + '/icon.png';
   const text = 'Toont Grafana en Zabbix afwisselend op de tv';
   const manifest = {
     id, version: IPK_NAME.split('_')[1], type: 'web', title, appDescription: text, iconUri, sourceUrl: base + '/',

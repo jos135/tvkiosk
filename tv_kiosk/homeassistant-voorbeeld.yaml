@@ -2,7 +2,7 @@
 # Plak elk blok in een nieuwe automatisering via: Bewerken in YAML.
 
 # --- 1. Tijdens werktijd: aan / kiosk openen / uit -------------------------
-alias: TV kiosk werktijden
+alias: KjosK werktijden
 description: Zet de tv's aan, opent de kiosk en zet ze aan het einde van de dag uit
 mode: queued
 triggers:
